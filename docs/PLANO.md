@@ -72,6 +72,6 @@ As regras atuais do shopping-list já liberam `grupos/{g}/{sub=**}` para membros
 7. Depois, conforme o uso: limites por categoria, gasto rápido.
 
 ## Pendências
-- Formatos de exportação: conta corrente, fatura do cartão e site do vale-alimentação (usuário vai verificar e mandar exemplos falsos).
+- Formatos de exportação: conta corrente oferece PDF, XLSX, CSV, OFX, BBT e TXT → usar **OFX** (padrão, `FITID` único por lançamento para deduplicar, saldo `LEDGERBAL`); CSV como reserva. Faltam fatura do cartão e vale-alimentação (mandar exemplos falsos).
 - Conta da Luciana: importada ou só prevista.
 - Possível mudança do vencimento do cartão para o dia do salário (20).
