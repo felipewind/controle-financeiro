@@ -1,0 +1,14 @@
+# dados reais: nunca commitar
+*.csv
+*.ofx
+*.qfx
+*.xls
+*.xlsx
+*.pdf
+extratos/
+dados/
+!docs/exemplos/*.falso.*
+.firebase/
+*.log
+.env*
+service-account*.json
