@@ -3,6 +3,7 @@ import { esc } from './firebase.js';
 import { state, brl, mesAtual, somaMes, nomeMes, valorNoMes } from './dados.js';
 
 const f = { mes: mesAtual() };
+const abertos = new Set(); // categorias abertas ('tipo|categoria'), mantidas ao atualizar a tela
 const doMes = m => state.itens
   .map(it => ({ it, v: valorNoMes(it, m) })).filter(x => x.v);
 const soma = xs => xs.reduce((s, x) => s + x.v, 0);
@@ -19,7 +20,7 @@ export function renderBalanco(el, ctx) {
   const porCat = tipo => {
     const gs = agrupa(xs.filter(x => x.it.tipo === tipo), it => it.categoria || 'Sem categoria'), tot = soma(xs.filter(x => x.it.tipo === tipo)) || 1;
     if (!gs.length) return '<p class="muted">Nada neste mês.</p>';
-    return `<ul class="list cats">${gs.map(([k, v, ys]) => `<li><details><summary><span>${esc(k)}</span><span class="val">${brl(v)}</span></summary>
+    return `<ul class="list cats">${gs.map(([k, v, ys]) => `<li><details data-k="${esc(tipo + '|' + k)}" ${abertos.has(tipo + '|' + k) ? 'open' : ''}><summary><span><i class="seta">▸</i>${esc(k)} <small class="muted">(${ys.length})</small></span><span class="val">${brl(v)}</span></summary>
       <div class="bar"><i class="${tipo}" style="width:${Math.round(v / tot * 100)}%"></i></div>
       <ul class="sub">${ys.sort((a, b) => b.v - a.v).map(y => `<li><span>${esc(y.it.descricao)}</span><span class="val">${brl(y.v)}</span></li>`).join('')}</ul></details></li>`).join('')}</ul>`;
   };
@@ -29,9 +30,17 @@ export function renderBalanco(el, ctx) {
       ${f.mes !== mesAtual() ? '<div class="btns"><button type="button" data-m="0">Voltar para o mês atual</button></div>' : ''}
       <div class="tots"><div><small>Receitas</small><b class="pos">${brl(t.r)}</b></div><div><small>Despesas</small><b class="neg">${brl(t.d)}</b></div><div><small>Saldo</small><b class="${sinal(t.s)}">${brl(t.s)}</b></div></div>
     </div>${vazio()}
-    <div class="card"><h2>Despesas por categoria</h2>${porCat('despesa')}</div>
-    <div class="card"><h2>Receitas por categoria</h2>${porCat('receita')}</div>`;
+    ${['despesa', 'receita'].map(tp => {
+      const ks = [...new Set(xs.filter(x => x.it.tipo === tp).map(x => tp + '|' + (x.it.categoria || 'Sem categoria')))], todos = ks.length && ks.every(k => abertos.has(k));
+      return `<div class="card"><div class="cab"><h2>${tp === 'despesa' ? 'Despesas' : 'Receitas'} por categoria</h2>${ks.length ? `<button type="button" data-tudo="${tp}">${todos ? 'Ocultar itens' : 'Ver todos os itens'}</button>` : ''}</div>${porCat(tp)}</div>`;
+    }).join('')}`;
+  el.querySelectorAll('details').forEach(d => d.ontoggle = () => abertos[d.open ? 'add' : 'delete'](d.dataset.k));
   el.onclick = e => {
+    const t = e.target.closest('[data-tudo]');
+    if (t) {
+      const ds = [...el.querySelectorAll(`details[data-k^="${t.dataset.tudo}|"]`)], abrir = !ds.every(d => d.open);
+      ds.forEach(d => abertos[abrir ? 'add' : 'delete'](d.dataset.k)); return renderBalanco(el, ctx);
+    }
     const b = e.target.closest('[data-m]'); if (!b) return;
     const n = Number(b.dataset.m); f.mes = n ? somaMes(f.mes, n) : mesAtual(); renderBalanco(el, ctx);
   };

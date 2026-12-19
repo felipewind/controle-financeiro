@@ -60,3 +60,7 @@ table.tab th { color: var(--muted); font-weight: 500; text-align: right; } table
 table.tab td:first-child { text-align: left; }
 ul.meses li { display: block; cursor: pointer; } .mtop { display: flex; justify-content: space-between; }
 ul.meses small { color: var(--muted); font-size: .8rem; }
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .cab h2 { margin: 0; }
+.cab button { font-size: .85rem; padding: 5px 10px; }
+.seta { display: inline-block; font-style: normal; color: var(--muted); width: 1em; transition: transform .15s; }
+details[open] .seta { transform: rotate(90deg); }
