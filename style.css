@@ -69,3 +69,6 @@ details[open] .seta { transform: rotate(90deg); }
 .campo { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: .9rem; } .campo span { flex: 1; } .campo input { flex: 0 0 9.5em; text-align: right; }
 ul.ciclo small { color: var(--muted); font-size: .8rem; }
 ul.ciclo li > span:not(.val) { flex: 1; } ul.ciclo .chk { flex: 0 0 auto; }
+.alerta { background: #fef2f2; color: #991b1b; border-radius: 8px; padding: 8px 10px; font-size: .88rem; margin: 10px 0 0; }
+ul.meses li.falta { background: #fef2f2; margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
+ul.hist li { cursor: pointer; } ul.hist li.on { font-weight: 600; } ul.hist small { color: var(--muted); font-weight: 400; }

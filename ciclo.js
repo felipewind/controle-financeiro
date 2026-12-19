@@ -68,7 +68,8 @@ export function renderCiclo(el, ctx, toast) {
     </div>
     <div class="card"><h2>Conta</h2><ul class="list">
       ${linha('Saldo da conta', k.saldo)}${linha('+ A receber', k.entra, 'receita')}${linha('− A pagar (não pagos e extras)', k.sai, 'despesa')}${linha('− Cartões', k.cart, 'despesa')}
-      ${linha(`<b>= No dia ${DIA}</b>`, k.resultado, k.resultado < 0 ? 'neg' : 'pos')}</ul></div>`;
+      ${linha(`<b>= No dia ${DIA}</b>`, k.resultado, k.resultado < 0 ? 'neg' : 'pos')}</ul></div>
+    ${historico(m)}`;
   el.onchange = e => {
     if (e.target.dataset.p) { salva({ pagos: { [e.target.dataset.p]: e.target.checked } }); return renderCiclo(el, ctx, toast); }
     const id = e.target.dataset.c; if (!id) return;
@@ -78,9 +79,10 @@ export function renderCiclo(el, ctx, toast) {
     e.target.blur(); renderCiclo(el, ctx, toast);
   };
   el.onclick = e => {
-    const b = e.target.closest('[data-m],[data-x],[data-rx]'); if (!b) return;
+    const b = e.target.closest('[data-m],[data-x],[data-rx],[data-h]'); if (!b) return;
     e.preventDefault();
-    if (b.dataset.m != null) { const n = Number(b.dataset.m); sel = n ? somaMes(m, n) : null; if (sel === atual) sel = null; }
+    if (b.dataset.h) { sel = b.dataset.h === atual ? null : b.dataset.h; window.scrollTo(0, 0); }
+    else if (b.dataset.m != null) { const n = Number(b.dataset.m); sel = n ? somaMes(m, n) : null; if (sel === atual) sel = null; }
     else if (b.dataset.x) {
       const tipo = b.dataset.x, d = prompt(tipo === 'receita' ? 'Entrada extra (descrição):' : 'Saída extra (descrição):'); if (!d || !d.trim()) return;
       const v = centavos(prompt('Valor:') ?? ''); if (!(v > 0)) return toast('Valor inválido');
@@ -88,4 +90,15 @@ export function renderCiclo(el, ctx, toast) {
     } else if (confirm('Remover este extra?')) salva({ extras: (c.extras || []).filter(x => x.id !== b.dataset.rx) });
     renderCiclo(el, ctx, toast);
   };
+}
+
+// como fechou cada ciclo: resultado salvo na última atualização da foto
+function historico(m) {
+  const ids = Object.keys(state.ciclos).filter(id => state.ciclos[id].resultado != null).sort().reverse();
+  if (!ids.length) return '';
+  return `<div class="card"><h2>Histórico dos ciclos</h2><ul class="list hist">${ids.map(id => {
+    const c = state.ciclos[id], d = c.atualizadoEm?.toDate ? c.atualizadoEm.toDate() : c.atualizadoEm ? new Date(c.atualizadoEm) : null;
+    return `<li data-h="${id}" class="${id === m ? 'on' : ''}"><span>Dia ${DIA}/${nomeMes(id)} <small>${d ? 'foto de ' + d.toLocaleDateString('pt-BR') : ''}</small></span>
+      <span class="val ${c.resultado < 0 ? 'neg' : 'pos'}">${c.resultado < 0 ? 'faltaram' : 'sobraram'} ${brl(Math.abs(c.resultado))}</span></li>`;
+  }).join('')}</ul><p class="muted">O valor é o da última foto de cada ciclo.</p></div>`;
 }

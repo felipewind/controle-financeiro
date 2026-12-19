@@ -29,6 +29,7 @@ export function renderBalanco(el, ctx) {
       <div class="mesnav"><button type="button" data-m="-1">◀</button><b>${nomeMes(f.mes, true)}</b><button type="button" data-m="1">▶</button></div>
       ${f.mes !== mesAtual() ? '<div class="btns"><button type="button" data-m="0">Voltar para o mês atual</button></div>' : ''}
       <div class="tots"><div><small>Receitas</small><b class="pos">${brl(t.r)}</b></div><div><small>Despesas</small><b class="neg">${brl(t.d)}</b></div><div><small>Saldo</small><b class="${sinal(t.s)}">${brl(t.s)}</b></div></div>
+      ${t.s < 0 ? `<p class="alerta">⚠️ No Plano, as despesas passam as receitas em ${brl(-t.s)} neste mês. Vale ajustar.</p>` : ''}
     </div>${vazio()}
     ${['despesa', 'receita'].map(tp => {
       const ks = [...new Set(xs.filter(x => x.it.tipo === tp).map(x => tp + '|' + (x.it.categoria || 'Sem categoria')))], todos = ks.length && ks.every(k => abertos.has(k));
@@ -57,9 +58,10 @@ export function renderMeses(el, ctx) {
   const max = Math.max(1, ...linhas.map(l => Math.max(l.r, l.d)));
   el.innerHTML = `
     <div class="card"><h2>Próximos 12 meses</h2>
-      <p class="muted">Saldo previsto de cada mês (receitas − despesas) e o acumulado desde ${nomeMes(hoje)}.</p></div>${vazio()}
-    <div class="card"><ul class="list meses">${linhas.map(l => `<li data-mes="${l.m}">
-      <div class="mtop"><b>${nomeMes(l.m)}</b><span class="val ${sinal(l.s)}">${brl(l.s)}</span></div>
+      <p class="muted">Saldo previsto de cada mês (receitas − despesas) e o acumulado desde ${nomeMes(hoje)}.</p>
+      ${(n => n.length ? `<p class="alerta">⚠️ Despesa maior que a receita em ${n.length} ${n.length > 1 ? 'meses' : 'mês'}: ${n.map(l => nomeMes(l.m)).join(', ')}.</p>` : '')(linhas.filter(l => l.s < 0))}</div>${vazio()}
+    <div class="card"><ul class="list meses">${linhas.map(l => `<li data-mes="${l.m}" class="${l.s < 0 ? 'falta' : ''}">
+      <div class="mtop"><b>${l.s < 0 ? '⚠️ ' : ''}${nomeMes(l.m)}</b><span class="val ${sinal(l.s)}">${brl(l.s)}</span></div>
       <div class="bar"><i class="receita" style="width:${Math.round(l.r / max * 100)}%"></i></div>
       <div class="bar"><i class="despesa" style="width:${Math.round(l.d / max * 100)}%"></i></div>
       <small>+${brl(l.r)} · −${brl(l.d)} · acumulado <span class="${sinal(l.acum)}">${brl(l.acum)}</span>${l.extras.length ? `<br>${esc(l.extras.join(', '))}` : ''}</small>
