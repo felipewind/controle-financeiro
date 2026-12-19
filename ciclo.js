@@ -22,7 +22,7 @@ export function itensDoCiclo(m) {
   return r.sort((a, b) => a.ord.localeCompare(b.ord) || a.it.descricao.localeCompare(b.it.descricao));
 }
 
-export function calcula(m) {
+export function calcula(m, ini = null) { // ini: saldo vindo do ciclo anterior (2ª aba)
   const c = state.ciclos[m] || {}, xs = itensDoCiclo(m);
   const soma = (arr, tipo) => arr.filter(x => x.tipo === tipo).reduce((s, x) => s + x.valor, 0);
   // pago/recebido já está no saldo; item no cartão já está no total do cartão
@@ -30,32 +30,36 @@ export function calcula(m) {
   const extras = c.extras || [];
   const cart = CARTOES.reduce((s, [k]) => s + (c.cartoes?.[k] || 0), 0);
   const entra = soma(plano, 'receita') + soma(extras, 'receita'), sai = soma(plano, 'despesa') + soma(extras, 'despesa');
-  return { c, xs, saldo: c.saldo || 0, entra, sai, cart, resultado: (c.saldo || 0) + entra - sai - cart };
+  const saldo = ini ?? (c.saldo || 0);
+  return { c, xs, saldo, entra, sai, cart, resultado: saldo + entra - sai - cart };
 }
 
+let aba = 0; // 0 = próximo dia 20, 1 = o dia 20 seguinte (começa com a sobra do primeiro)
 export function renderCiclo(el, ctx, toast) {
-  const m = cicloAtual(), k = calcula(m), c = k.c;
+  const m0 = cicloAtual(), m = somaMes(m0, aba), ini = aba ? calcula(m0).resultado : null, k = calcula(m, ini), c = k.c;
   const ref = () => ctx.fs.doc(ctx.db, 'grupos', ctx.grupoId, 'fin_ciclos', m);
   const salva = v => {
     const novo = { ...c, ...v, cartoes: { ...c.cartoes, ...v.cartoes }, pagos: { ...c.pagos, ...v.pagos } };
     state.ciclos[m] = novo; // resultado calculado com a foto nova
-    ctx.fs.setDoc(ref(), { ...v, resultado: calcula(m).resultado, atualizadoEm: ctx.fs.serverTimestamp(), por: ctx.email }, { merge: true }).catch(ctx.fail);
+    ctx.fs.setDoc(ref(), { ...v, resultado: calcula(m, ini).resultado, atualizadoEm: ctx.fs.serverTimestamp(), por: ctx.email }, { merge: true }).catch(ctx.fail);
   };
   const quando = c.atualizadoEm?.toDate ? c.atualizadoEm.toDate() : c.atualizadoEm ? new Date(c.atualizadoEm) : null;
   const dias = quando ? Math.floor((Date.now() - quando) / 864e5) : null;
   const campo = (id, rot, v) => `<label class="campo"><span>${rot}</span><input data-c="${id}" inputmode="decimal" placeholder="0,00" value="${v ? paraTexto(v) : ''}"></label>`;
   const linha = (rot, v, cls = '') => `<li><span>${rot}</span><span class="val ${cls}">${brl(v)}</span></li>`;
   el.innerHTML = `
+    <div class="seg">${[0, 1].map(a => `<button type="button" data-aba="${a}" class="${a === aba ? 'on' : ''}">Dia ${DIA}/${nomeMes(somaMes(m0, a))}</button>`).join('')}</div>
     <div class="card">
-      <h2 class="center">Próximo dia ${DIA}: ${DIA}/${nomeMes(m, true)}</h2>
+      <h2 class="center">${aba ? 'Dia 20 seguinte' : 'Próximo dia 20'}: ${DIA}/${nomeMes(m, true)}</h2>
       <p class="muted center">Ciclo de ${dataCiclo(m)}</p>
       <div class="resultado ${k.resultado < 0 ? 'neg' : 'pos'}">${k.resultado < 0 ? `Faltam ${brl(-k.resultado)}` : `Sobram ${brl(k.resultado)}`}</div>
       <p class="muted center">${k.resultado < 0 ? `Seria preciso cortar ${brl(-k.resultado)} até o dia ${DIA}.` : `Previsto para o dia ${DIA}, depois de pagar tudo.`}</p>
-      <p class="muted center">${quando ? `Atualizado ${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}${dias > 7 ? ' ⚠️ foto antiga' : ''}` : 'Ainda sem foto para este ciclo.'}</p>
+      ${aba && !k.cart ? `<p class="alerta">Os cartões do dia ${DIA}/${nomeMes(m)} ainda estão zerados, então este valor está otimista. Coloque uma estimativa abaixo.</p>` : ''}
+      <p class="muted center ${aba && !quando ? 'hidden' : ''}">${quando ? `Atualizado ${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}${dias > 7 ? ' ⚠️ foto antiga' : ''}` : 'Ainda sem foto para este ciclo.'}</p>
     </div>
     <div class="card"><h2>Foto de hoje</h2>
-      ${campo('saldo', 'Saldo da conta corrente', c.saldo)}
-      ${CARTOES.map(([id, n]) => campo('cartao.' + id, `${n}: total já lançado para o dia ${DIA}`, c.cartoes?.[id])).join('')}
+      ${aba ? `<ul class="list">${linha(`Começa com a sobra prevista do dia ${DIA}/${nomeMes(m0)}`, ini, ini < 0 ? 'neg' : 'pos')}</ul>` : campo('saldo', 'Saldo da conta corrente', c.saldo)}
+      ${CARTOES.map(([id, n]) => campo('cartao.' + id, `${n}: total já lançado para o dia ${DIA}/${nomeMes(m)}${aba ? ' (ex.: parcelas)' : ''}`, c.cartoes?.[id])).join('')}
     </div>
     <div class="card"><h2>Checklist do ciclo</h2>
       ${k.xs.length ? `<p class="muted">Marque o que já foi pago ou recebido (isso já está no saldo da conta).</p><ul class="list ciclo">${k.xs.map(x => {
@@ -68,10 +72,10 @@ export function renderCiclo(el, ctx, toast) {
       ${(c.extras || []).length ? `<ul class="list">${c.extras.map(x => `<li><span>${esc(x.descricao)}</span><span class="val ${x.tipo}">${x.tipo === 'receita' ? '+' : '−'}${brl(x.valor)}</span><button type="button" class="del" data-rx="${x.id}">✕</button></li>`).join('')}</ul>` : '<p class="muted">Entradas ou saídas fora do Plano (bônus, despesa pontual).</p>'}
     </div>
     <div class="card"><h2>Conta</h2><ul class="list">
-      ${linha('Saldo da conta', k.saldo)}${linha('+ A receber', k.entra, 'receita')}${linha('− A pagar (não pagos e extras)', k.sai, 'despesa')}${linha('− Cartões', k.cart, 'despesa')}
+      ${linha(aba ? `Sobra do dia ${DIA}/${nomeMes(m0)}` : 'Saldo da conta', k.saldo)}${linha('+ A receber', k.entra, 'receita')}${linha('− A pagar (não pagos e extras)', k.sai, 'despesa')}${linha('− Cartões', k.cart, 'despesa')}
       ${linha(`<b>= No dia ${DIA}</b>`, k.resultado, k.resultado < 0 ? 'neg' : 'pos')}</ul></div>
-    <div class="card"><label class="campo"><span>Passar para o dia ${DIA} do mês seguinte a partir do dia</span><input data-virada type="number" min="1" max="${DIA}" value="${virada()}"></label>
-      <p class="muted">Ex.: a partir do dia ${virada()} de cada mês, a tela já mostra o dia ${DIA} do mês que vem.</p></div>`;
+    ${aba ? '' : `<div class="card"><label class="campo"><span>Passar para o dia ${DIA} do mês seguinte a partir do dia</span><input data-virada type="number" min="1" max="${DIA}" value="${virada()}"></label>
+      <p class="muted">Ex.: a partir do dia ${virada()} de cada mês, a tela já mostra o dia ${DIA} do mês que vem.</p></div>`}`;
   el.onchange = e => {
     if ('virada' in e.target.dataset) {
       const d = parseInt(e.target.value); if (!(d >= 1 && d <= DIA)) return toast(`Use um dia de 1 a ${DIA}`);
@@ -86,8 +90,9 @@ export function renderCiclo(el, ctx, toast) {
     e.target.blur(); renderCiclo(el, ctx, toast);
   };
   el.onclick = e => {
-    const b = e.target.closest('[data-x],[data-rx]'); if (!b) return;
-    if (b.dataset.x) {
+    const b = e.target.closest('[data-x],[data-rx],[data-aba]'); if (!b) return;
+    if (b.dataset.aba) { aba = Number(b.dataset.aba); window.scrollTo(0, 0); }
+    else if (b.dataset.x) {
       const tipo = b.dataset.x, d = prompt(tipo === 'receita' ? 'Entrada extra (descrição):' : 'Saída extra (descrição):'); if (!d || !d.trim()) return;
       const v = centavos(prompt('Valor:') ?? ''); if (!(v > 0)) return toast('Valor inválido');
       salva({ extras: [...(c.extras || []), { id: Date.now().toString(36), descricao: d.trim(), valor: v, tipo }] });
