@@ -1,5 +1,6 @@
 // Tela de cadastro: receitas e despesas fixas (grupos/{g}/fin_itens) e categorias/nomes (fin_config/geral).
 import { esc } from './firebase.js';
+import { exportarExcel } from './xlsx.js';
 import { state, categorias, pessoas, nomePessoa, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, fimEfetivo, descRec, REC, CATS_PADRAO } from './dados.js';
 
 let ctx = null, toast = () => {}, filtro = { pessoa: '', encerrados: false };
@@ -28,7 +29,7 @@ export function renderCadastro(el, c, t) {
   };
   el.innerHTML = `
     <div class="card">
-      <div class="btns"><button type="button" class="primary" data-act="novo" data-tipo="receita">+ Receita</button><button type="button" class="primary" data-act="novo" data-tipo="despesa">+ Despesa</button></div>
+      <div class="btns"><button type="button" class="primary" data-act="novo" data-tipo="receita">+ Receita</button><button type="button" class="primary" data-act="novo" data-tipo="despesa">+ Despesa</button><button type="button" data-act="excel">⬇ Exportar Excel</button></div>
       <div class="row"><select data-f="pessoa"><option value="">Todas as pessoas</option>${pessoas(ctx).map(([v, n]) => `<option value="${esc(v)}" ${filtro.pessoa === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
         <label class="chk"><input type="checkbox" data-f="encerrados" ${filtro.encerrados ? 'checked' : ''}> Encerrados</label></div>
     </div>
@@ -60,6 +61,7 @@ function clique(e) {
   const tp = b.dataset.tipo;
   switch (b.dataset.act) {
     case 'novo': abrir({ tipo: tp }); break;
+    case 'excel': if (!state.itens.length) toast('Nada cadastrado para exportar.'); else exportarExcel(ctx.grupo?.nome); break;
     case 'addCat': {
       const i = $('#cat-' + tp), v = i.value.trim(); if (!v) break;
       if (categorias(tp).includes(v)) { toast('Categoria já existe'); break; }
