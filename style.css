@@ -64,3 +64,7 @@ ul.meses small { color: var(--muted); font-size: .8rem; }
 .cab button { font-size: .85rem; padding: 5px 10px; }
 .seta { display: inline-block; font-style: normal; color: var(--muted); width: 1em; transition: transform .15s; }
 details[open] .seta { transform: rotate(90deg); }
+.center { text-align: center; }
+.resultado { text-align: center; font-size: 1.7rem; font-weight: 700; margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
+.campo { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: .9rem; } .campo span { flex: 1; } .campo input { flex: 0 0 9.5em; text-align: right; }
+ul.ciclo small { color: var(--muted); font-size: .8rem; }

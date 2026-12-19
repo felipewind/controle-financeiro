@@ -6,15 +6,18 @@ export const CATS_PADRAO = {
 export const REC = { mensal: 'Mensal', anual: 'Anual', parcelas: 'Parcelado', unica: 'Única' };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-export const state = { itens: [], config: {}, ok: false };
+export const state = { itens: [], config: {}, ciclos: {}, ok: false };
 let unsubs = [], onChange = () => {};
 
 export function assinar(ctx, cb) {
-  unsubs.forEach(u => u()); unsubs = []; state.itens = []; state.config = {}; state.ok = false; onChange = cb;
+  unsubs.forEach(u => u()); unsubs = []; state.itens = []; state.config = {}; state.ciclos = {}; state.ok = false; onChange = cb;
   if (!ctx) return;
   const { fs, db, grupoId, fail } = ctx;
   unsubs.push(fs.onSnapshot(fs.collection(db, 'grupos', grupoId, 'fin_itens'), s => {
     state.itens = s.docs.map(d => ({ id: d.id, ...d.data() })); state.ok = true; onChange();
+  }, fail));
+  unsubs.push(fs.onSnapshot(fs.collection(db, 'grupos', grupoId, 'fin_ciclos'), s => {
+    state.ciclos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); onChange();
   }, fail));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'grupos', grupoId, 'fin_config', 'geral'), s => {
     state.config = s.exists() ? s.data() : {}; onChange();
