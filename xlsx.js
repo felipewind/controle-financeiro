@@ -1,6 +1,7 @@
 // Gera e baixa um arquivo .xlsx (Excel) sem dependências: XML do Office Open + ZIP sem compressão.
 // abas: [{ nome, colunas: [{ titulo, larg, moeda }], linhas: [[valor, ...]] }]
-import { state, REC, mesAtual, somaMes, nomeMes, valorNoMes, fimEfetivo } from './dados.js';
+import { plano } from './balanco.js';
+import { state, REC, nomeMes, fimEfetivo } from './dados.js';
 
 const xe = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
@@ -82,41 +83,22 @@ const mesTxt = m => m ? nomeMes(m, true) : '';
 export function exportarExcel(grupoNome) {
   const itens = [...state.itens].sort((a, b) => (a.tipo || '').localeCompare(b.tipo || '') || (a.categoria || '').localeCompare(b.categoria || '') || (a.descricao || '').localeCompare(b.descricao || ''));
   const tipoTxt = t => t === 'receita' ? 'Receita' : 'Despesa';
-  const hoje = mesAtual(), meses = Array.from({ length: 12 }, (_, k) => somaMes(hoje, k));
+  const noPlano = new Map(plano().map(x => [x.it.id, x.v])); // valor mensal (anual ÷ 12) dos itens em vigor
 
   const cadastro = {
     nome: 'Cadastro',
     colunas: [{ titulo: 'Tipo', larg: 10 }, { titulo: 'Descrição', larg: 30 }, { titulo: 'Categoria', larg: 18 },
       { titulo: 'Valor (R$)', larg: 13, moeda: true }, { titulo: 'Recorrência', larg: 12 }, { titulo: 'Parcelas', larg: 9 }, { titulo: 'Dia', larg: 6 },
-      { titulo: 'Início', larg: 11 }, { titulo: 'Fim', larg: 11 }, { titulo: 'Ativo', larg: 7 }],
+      { titulo: 'Início', larg: 11 }, { titulo: 'Fim', larg: 11 }, { titulo: 'Ativo', larg: 7 }, { titulo: 'Quem paga', larg: 12 },
+      { titulo: 'No cartão', larg: 9 }, { titulo: 'Valor mensal no Plano (R$)', larg: 16, moeda: true }],
     linhas: itens.map(it => {
       const r = it.rec || {};
       return [tipoTxt(it.tipo), it.descricao, it.categoria || '', reais(it.valor), REC[r.tipo] || REC.mensal,
-        r.tipo === 'parcelas' ? r.parcelas : '', r.dia || '', mesTxt(r.inicio), mesTxt(fimEfetivo(it)), it.ativo === false ? 'Não' : 'Sim'];
-    }),
-  };
-
-  // valor de cada item em cada um dos próximos 12 meses
-  const porMes = {
-    nome: 'Próximos 12 meses',
-    colunas: [{ titulo: 'Tipo', larg: 10 }, { titulo: 'Descrição', larg: 30 }, { titulo: 'Categoria', larg: 18 },
-      ...meses.map(m => ({ titulo: nomeMes(m), larg: 11, moeda: true }))],
-    linhas: itens.filter(it => meses.some(m => valorNoMes(it, m)))
-      .map(it => [tipoTxt(it.tipo), it.descricao, it.categoria || '', ...meses.map(m => reais(valorNoMes(it, m)) || '')]),
-  };
-
-  let acum = 0;
-  const resumo = {
-    nome: 'Resumo mensal',
-    colunas: [{ titulo: 'Mês', larg: 11 }, { titulo: 'Receitas', larg: 14, moeda: true }, { titulo: 'Despesas', larg: 14, moeda: true },
-      { titulo: 'Saldo', larg: 14, moeda: true }, { titulo: 'Acumulado', larg: 14, moeda: true }],
-    linhas: meses.map(m => {
-      const s = t => itens.filter(it => it.tipo === t).reduce((x, it) => x + valorNoMes(it, m), 0);
-      const r = s('receita'), d = s('despesa'); acum += r - d;
-      return [nomeMes(m, true), reais(r), reais(d), reais(r - d), reais(acum)];
+        r.tipo === 'parcelas' ? r.parcelas : '', r.dia || '', mesTxt(r.inicio), mesTxt(fimEfetivo(it)), it.ativo === false ? 'Não' : 'Sim',
+        it.pagador || '', it.cartao ? 'Sim' : '', reais(noPlano.get(it.id)) || ''];
     }),
   };
 
   const base = String(grupoNome || 'financas').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'financas';
-  baixarXlsx(`${base}-${new Date().toISOString().slice(0, 10)}.xlsx`, [resumo, porMes, cadastro]);
+  baixarXlsx(`${base}-${new Date().toISOString().slice(0, 10)}.xlsx`, [cadastro]);
 }

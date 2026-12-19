@@ -3,6 +3,7 @@ export const CATS_PADRAO = {
   despesa: ['Moradia', 'Contas da casa', 'Mercado', 'Alimentação fora', 'Transporte', 'Saúde', 'Educação', 'Lazer', 'Assinaturas', 'Compras', 'Outros'],
   receita: ['Salário', 'Outras receitas'],
 };
+export const PAGADORES = ['Felipe', 'Luciana']; // quem paga cada despesa do Plano
 export const REC = { mensal: 'Mensal', anual: 'Anual', parcelas: 'Parcelado', unica: 'Única' };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 

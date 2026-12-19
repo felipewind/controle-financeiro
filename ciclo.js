@@ -6,8 +6,10 @@ import { state, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, valorNoMes
 export const DIA = 20;
 export const CARTOES = [['visa', 'Visa'], ['master', 'Mastercard']];
 
-// mês do próximo dia 20 (hoje até o dia 20 = este mês; depois = mês que vem)
-export const cicloAtual = () => new Date().getDate() <= DIA ? mesAtual() : somaMes(mesAtual(), 1);
+// mês do próximo dia 20: a partir do dia de virada (padrão 15) já mostra o dia 20 do mês que vem
+export const VIRADA = 15;
+export const virada = () => state.config.virada || VIRADA;
+export const cicloAtual = () => new Date().getDate() < virada() ? mesAtual() : somaMes(mesAtual(), 1);
 const dataCiclo = m => `21/${nomeMes(somaMes(m, -1)).split('/')[0]} a ${DIA}/${nomeMes(m)}`;
 
 // itens do Plano que caem no ciclo: dia > 20 conta para o ciclo seguinte; sem dia conta no próprio mês
@@ -68,8 +70,14 @@ export function renderCiclo(el, ctx, toast) {
     <div class="card"><h2>Conta</h2><ul class="list">
       ${linha('Saldo da conta', k.saldo)}${linha('+ A receber', k.entra, 'receita')}${linha('− A pagar (não pagos e extras)', k.sai, 'despesa')}${linha('− Cartões', k.cart, 'despesa')}
       ${linha(`<b>= No dia ${DIA}</b>`, k.resultado, k.resultado < 0 ? 'neg' : 'pos')}</ul></div>
-`;
+    <div class="card"><label class="campo"><span>Passar para o dia ${DIA} do mês seguinte a partir do dia</span><input data-virada type="number" min="1" max="${DIA}" value="${virada()}"></label>
+      <p class="muted">Ex.: a partir do dia ${virada()} de cada mês, a tela já mostra o dia ${DIA} do mês que vem.</p></div>`;
   el.onchange = e => {
+    if ('virada' in e.target.dataset) {
+      const d = parseInt(e.target.value); if (!(d >= 1 && d <= DIA)) return toast(`Use um dia de 1 a ${DIA}`);
+      state.config.virada = d; ctx.fs.setDoc(ctx.fs.doc(ctx.db, 'grupos', ctx.grupoId, 'fin_config', 'geral'), { virada: d }, { merge: true }).catch(ctx.fail);
+      e.target.blur(); return renderCiclo(el, ctx, toast);
+    }
     if (e.target.dataset.p) { salva({ pagos: { [e.target.dataset.p]: e.target.checked } }); return renderCiclo(el, ctx, toast); }
     const id = e.target.dataset.c; if (!id) return;
     const v = e.target.value.trim() ? centavos(e.target.value) : 0;
