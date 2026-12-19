@@ -1,2 +1,2 @@
 // Versão visível no app. Aumentar a cada mudança (também renova o cache do service worker).
-var APP_VERSION = '0.2.0';
+var APP_VERSION = '0.3.0';

@@ -44,3 +44,19 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .form label { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; color: var(--muted); margin: 6px 0; }
 .form label input, .form label select { color: var(--txt); font-size: 1rem; }
 .form .row { margin: 0; }
+.mesnav { display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; }
+.mesnav b { text-transform: capitalize; }
+.tots { display: flex; gap: 8px; margin-top: 8px; }
+.tots > div { flex: 1; background: var(--bg); border-radius: 10px; padding: 8px; text-align: center; display: flex; flex-direction: column; }
+.tots small { color: var(--muted); font-size: .78rem; } .tots b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; background: var(--bg); border-radius: 3px; margin: 3px 0; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; } .bar i.receita { background: var(--green); } .bar i.despesa { background: var(--red); }
+ul.cats > li { display: block; } details summary { display: flex; justify-content: space-between; cursor: pointer; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+ul.sub { list-style: none; padding: 4px 0 0 10px; margin: 0; font-size: .88rem; }
+ul.sub li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; } ul.sub small { color: var(--muted); }
+table.tab { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+table.tab th { color: var(--muted); font-weight: 500; text-align: right; } table.tab td { text-align: right; padding: 5px 0; border-top: 1px solid var(--bd); }
+table.tab td:first-child { text-align: left; }
+ul.meses li { display: block; cursor: pointer; } .mtop { display: flex; justify-content: space-between; }
+ul.meses small { color: var(--muted); font-size: .8rem; }
