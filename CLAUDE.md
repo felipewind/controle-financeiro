@@ -19,5 +19,5 @@ App web pessoal (pt-BR) para um casal controlar receitas, despesas e projeção 
 - Firebase `shopping-list-c69c3` (plano Spark): Auth Google + Firestore `southamerica-east1`, banco `(default)`.
 - Compartilhado com o app `felipewind/shopping-list` (público). Admin único: felipewind@gmail.com.
 - Base comum (allowlist, grupos) e coleções próprias `fin_*`: ver contrato em `docs/PLANO-FUTURO.md`. Nunca gravar em coleções do shopping-list.
-- Hosting: ver decisão em `docs/PLANO.md` (GitHub Pages se o repo for público; senão Firebase Hosting via GitHub Actions). Domínio precisa estar autorizado no Auth e na restrição da chave de API.
+- Hosting: GitHub Pages (repo público), deploy por GitHub Actions a cada push na `main`. Domínio `felipewind.github.io` já autorizado no Auth e na chave.
 - Regras do Firestore: arquivo único publicado no console; o bloco do financeiro fica marcado e só acrescenta, sem quebrar as regras atuais.

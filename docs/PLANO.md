@@ -11,7 +11,7 @@ Cadastrar o que entra (salários do Felipe e da Luciana, outras receitas) e o qu
 - Dados só em coleções `fin_*` dentro do grupo (contrato em `PLANO-FUTURO.md`, vale desde já).
 - Tudo visível para os dois; filtro por pessoa (Felipe, Luciana, Casa).
 - Mês do calendário. Valores em centavos.
-- **Acesso**: GitHub Pages, como o shopping-list (decisão pendente: tornar o repo público). Vantagens: zero infra nova e o domínio `felipewind.github.io` já está autorizado no Firebase Auth e na chave. Alternativa se o repo ficar privado: Firebase Hosting com deploy via GitHub Actions.
+- **Acesso**: repo público + GitHub Pages (workflow igual ao do shopping-list), em `felipewind.github.io/controle-financeiro`. O domínio já está autorizado no Firebase Auth e na chave.
 
 ## Modelo de dados
 ```
@@ -35,4 +35,4 @@ grupos/{g}/fin_config/geral { categorias: { despesa: [...], receita: [...] } }
 3. **Balanço** do mês e próximos 12 meses.
 
 ## Pendências
-- Tornar o repositório público (para GitHub Pages) ou usar Firebase Hosting.
+- Felipe: tornar o repo público e em Settings → Pages escolher Source = GitHub Actions (o proxy da sessão não altera configurações do repo).
