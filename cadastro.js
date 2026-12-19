@@ -22,7 +22,7 @@ export function renderCadastro(el, c, t) {
     return `<ul class="list itens">${xs.map(it => {
       const f = fimEfetivo(it), enc = f && f < hoje, fut = it.rec?.inicio > hoje;
       return `<li data-id="${it.id}" class="${enc ? 'enc' : ''}"><span><b>${esc(it.descricao)}</b>
-        <small>${esc(descRec(it))} · ${esc(it.categoria || '')}${fut && it.rec.tipo !== 'unica' ? ` · a partir de ${nomeMes(it.rec.inicio)}` : ''}${f && it.rec.tipo !== 'unica' ? ` · ${enc ? 'encerrado em' : 'até'} ${nomeMes(f)}` : ''}</small></span>
+        <small>${esc(descRec(it))} · ${esc(it.categoria || '')}${it.cartao ? ' · 💳 cartão' : ''}${fut && it.rec.tipo !== 'unica' ? ` · a partir de ${nomeMes(it.rec.inicio)}` : ''}${f && it.rec.tipo !== 'unica' ? ` · ${enc ? 'encerrado em' : 'até'} ${nomeMes(f)}` : ''}</small></span>
         <span class="val ${tipo}">${brl(it.valor)}</span></li>`;
     }).join('')}</ul>`;
   };
@@ -97,6 +97,7 @@ function abrir(it) {
       <label data-r="fim">Fim <small>(opcional)</small><input name="fim" type="month" value="${r.fim || ''}"></label>
     </div>
     <p class="muted" data-r="parcelas">Valor = valor de cada parcela.</p>
+    ${it.tipo === 'despesa' ? `<label class="chk"><input type="checkbox" name="cartao" ${it.cartao ? 'checked' : ''}> Pago no cartão de crédito (já entra no total do cartão)</label>` : ''}
     <label>Observação<input name="obs" value="${esc(it.obs || '')}" autocomplete="off"></label>
     <div class="btns">
       <button type="submit" class="primary" value="salvar">Salvar</button>
@@ -163,5 +164,6 @@ function lerForm(f, it) {
   }
   const v = { tipo: it.tipo, descricao: f.descricao.value.trim(), valor, categoria: f.categoria.value, rec, ativo: it.ativo !== false };
   if (f.obs.value.trim()) v.obs = f.obs.value.trim();
+  if (f.cartao?.checked) v.cartao = true;
   return v;
 }

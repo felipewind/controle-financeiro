@@ -1,5 +1,5 @@
 // Aba "Próximo dia 20": foto do ciclo (dia 21 ao dia 20) em grupos/{g}/fin_ciclos/{AAAA-MM do dia 20}.
-// { saldo, cartoes: { visa, master }, extras: [{ id, descricao, valor, tipo }], resultado, atualizadoEm, por }
+// { saldo, cartoes: { visa, master }, pagos: { itemId: true }, extras: [{ id, descricao, valor, tipo }], resultado, atualizadoEm, por }
 import { esc } from './firebase.js';
 import { state, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, valorNoMes } from './dados.js';
 
@@ -24,7 +24,8 @@ export function itensDoCiclo(m) {
 export function calcula(m) {
   const c = state.ciclos[m] || {}, xs = itensDoCiclo(m);
   const soma = (arr, tipo) => arr.filter(x => x.tipo === tipo).reduce((s, x) => s + x.valor, 0);
-  const plano = xs.map(x => ({ tipo: x.it.tipo, valor: x.v }));
+  // pago/recebido já está no saldo; item no cartão já está no total do cartão
+  const plano = xs.filter(x => !c.pagos?.[x.it.id] && !x.it.cartao).map(x => ({ tipo: x.it.tipo, valor: x.v }));
   const extras = c.extras || [];
   const cart = CARTOES.reduce((s, [k]) => s + (c.cartoes?.[k] || 0), 0);
   const entra = soma(plano, 'receita') + soma(extras, 'receita'), sai = soma(plano, 'despesa') + soma(extras, 'despesa');
@@ -35,7 +36,7 @@ export function renderCiclo(el, ctx, toast) {
   const atual = cicloAtual(), m = sel || atual, k = calcula(m), c = k.c;
   const ref = () => ctx.fs.doc(ctx.db, 'grupos', ctx.grupoId, 'fin_ciclos', m);
   const salva = v => {
-    const novo = { ...c, ...v, cartoes: { ...c.cartoes, ...v.cartoes } };
+    const novo = { ...c, ...v, cartoes: { ...c.cartoes, ...v.cartoes }, pagos: { ...c.pagos, ...v.pagos } };
     state.ciclos[m] = novo; // resultado calculado com a foto nova
     ctx.fs.setDoc(ref(), { ...v, resultado: calcula(m).resultado, atualizadoEm: ctx.fs.serverTimestamp(), por: ctx.email }, { merge: true }).catch(ctx.fail);
   };
@@ -55,16 +56,21 @@ export function renderCiclo(el, ctx, toast) {
       ${campo('saldo', 'Saldo da conta corrente', c.saldo)}
       ${CARTOES.map(([id, n]) => campo('cartao.' + id, `${n}: total já lançado para o dia ${DIA}`, c.cartoes?.[id])).join('')}
     </div>
-    <div class="card"><h2>Do Plano neste ciclo</h2>
-      ${k.xs.length ? `<ul class="list ciclo">${k.xs.map(x => `<li><span>${esc(x.it.descricao)} <small>${x.quando}</small></span><span class="val ${x.it.tipo}">${x.it.tipo === 'receita' ? '+' : '−'}${brl(x.v)}</span></li>`).join('')}</ul>` : '<p class="muted">Nada do Plano cai neste ciclo.</p>'}
+    <div class="card"><h2>Checklist do ciclo</h2>
+      ${k.xs.length ? `<p class="muted">Marque o que já foi pago ou recebido (isso já está no saldo da conta).</p><ul class="list ciclo">${k.xs.map(x => {
+        const ok = !!c.pagos?.[x.it.id];
+        return x.it.cartao ? `<li class="enc"><span>💳 ${esc(x.it.descricao)} <small>${x.quando} · no cartão</small></span><span class="val">${brl(x.v)}</span></li>`
+          : `<li class="${ok ? 'enc' : ''}"><label class="chk"><input type="checkbox" data-p="${x.it.id}" ${ok ? 'checked' : ''}></label><span>${esc(x.it.descricao)} <small>${x.quando}${ok ? (x.it.tipo === 'receita' ? ' · recebido' : ' · pago') : ''}</small></span><span class="val ${x.it.tipo}">${x.it.tipo === 'receita' ? '+' : '−'}${brl(x.v)}</span></li>`;
+      }).join('')}</ul>` : '<p class="muted">Nada do Plano cai neste ciclo.</p>'}
     </div>
     <div class="card"><div class="cab"><h2>Extras</h2><span><button type="button" data-x="receita">+ Entrada</button> <button type="button" data-x="despesa">+ Saída</button></span></div>
       ${(c.extras || []).length ? `<ul class="list">${c.extras.map(x => `<li><span>${esc(x.descricao)}</span><span class="val ${x.tipo}">${x.tipo === 'receita' ? '+' : '−'}${brl(x.valor)}</span><button type="button" class="del" data-rx="${x.id}">✕</button></li>`).join('')}</ul>` : '<p class="muted">Entradas ou saídas fora do Plano (bônus, despesa pontual).</p>'}
     </div>
     <div class="card"><h2>Conta</h2><ul class="list">
-      ${linha('Saldo da conta', k.saldo)}${linha('+ A entrar', k.entra, 'receita')}${linha('− A pagar (Plano e extras)', k.sai, 'despesa')}${linha('− Cartões', k.cart, 'despesa')}
+      ${linha('Saldo da conta', k.saldo)}${linha('+ A receber', k.entra, 'receita')}${linha('− A pagar (não pagos e extras)', k.sai, 'despesa')}${linha('− Cartões', k.cart, 'despesa')}
       ${linha(`<b>= No dia ${DIA}</b>`, k.resultado, k.resultado < 0 ? 'neg' : 'pos')}</ul></div>`;
   el.onchange = e => {
+    if (e.target.dataset.p) { salva({ pagos: { [e.target.dataset.p]: e.target.checked } }); return renderCiclo(el, ctx, toast); }
     const id = e.target.dataset.c; if (!id) return;
     const v = e.target.value.trim() ? centavos(e.target.value) : 0;
     if (!Number.isFinite(v)) return toast('Valor inválido');
