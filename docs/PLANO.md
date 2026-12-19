@@ -35,4 +35,4 @@ grupos/{g}/fin_config/geral { categorias: { despesa: [...], receita: [...] } }
 3. **Balanço** do mês e próximos 12 meses.
 
 ## Pendências
-- Felipe: tornar o repo público e em Settings → Pages escolher Source = GitHub Actions (o proxy da sessão não altera configurações do repo).
+- Felipe: em Settings → Pages escolher Source = GitHub Actions (repo já é público).
