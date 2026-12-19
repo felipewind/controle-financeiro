@@ -35,4 +35,4 @@ grupos/{g}/fin_config/geral { categorias: { despesa: [...], receita: [...] } }
 3. **Balanço** do mês e próximos 12 meses.
 
 ## Pendências
-- Felipe: em Settings → Pages escolher Source = GitHub Actions (repo já é público).
+- Nenhuma para a fase 1 (repo público e Pages com Source = GitHub Actions já configurados; o workflow vem na fase 1).
