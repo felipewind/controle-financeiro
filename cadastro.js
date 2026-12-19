@@ -1,9 +1,9 @@
-// Tela de cadastro: receitas e despesas fixas (grupos/{g}/fin_itens) e categorias/nomes (fin_config/geral).
+// Tela de cadastro: receitas e despesas fixas (grupos/{g}/fin_itens) e categorias (fin_config/geral).
 import { esc } from './firebase.js';
 import { exportarExcel } from './xlsx.js';
-import { state, categorias, pessoas, nomePessoa, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, fimEfetivo, descRec, REC, CATS_PADRAO } from './dados.js';
+import { state, categorias, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, fimEfetivo, descRec, REC, CATS_PADRAO } from './dados.js';
 
-let ctx = null, toast = () => {}, filtro = { pessoa: '', encerrados: false };
+let ctx = null, toast = () => {}, filtro = { encerrados: false };
 const $ = s => document.querySelector(s);
 const col = () => ctx.fs.collection(ctx.db, 'grupos', ctx.grupoId, 'fin_itens');
 const ref = id => ctx.fs.doc(ctx.db, 'grupos', ctx.grupoId, 'fin_itens', id);
@@ -15,22 +15,21 @@ const mesOk = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m || '');
 export function renderCadastro(el, c, t) {
   ctx = c; toast = t;
   const hoje = mesAtual();
-  const vis = state.itens.filter(it => (!filtro.pessoa || it.pessoa === filtro.pessoa)
-    && (filtro.encerrados || !(fimEfetivo(it) && fimEfetivo(it) < hoje)));
+  const vis = state.itens.filter(it => (filtro.encerrados || !(fimEfetivo(it) && fimEfetivo(it) < hoje)));
   const lista = tipo => {
     const xs = vis.filter(it => it.tipo === tipo).sort((a, b) => (a.categoria || '').localeCompare(b.categoria || '') || a.descricao.localeCompare(b.descricao));
     if (!xs.length) return `<p class="muted">Nada cadastrado.</p>`;
     return `<ul class="list itens">${xs.map(it => {
       const f = fimEfetivo(it), enc = f && f < hoje, fut = it.rec?.inicio > hoje;
       return `<li data-id="${it.id}" class="${enc ? 'enc' : ''}"><span><b>${esc(it.descricao)}</b>
-        <small>${esc(descRec(it))} · ${esc(it.categoria || '')} · ${esc(nomePessoa(it.pessoa))}${fut && it.rec.tipo !== 'unica' ? ` · a partir de ${nomeMes(it.rec.inicio)}` : ''}${f && it.rec.tipo !== 'unica' ? ` · ${enc ? 'encerrado em' : 'até'} ${nomeMes(f)}` : ''}</small></span>
+        <small>${esc(descRec(it))} · ${esc(it.categoria || '')}${fut && it.rec.tipo !== 'unica' ? ` · a partir de ${nomeMes(it.rec.inicio)}` : ''}${f && it.rec.tipo !== 'unica' ? ` · ${enc ? 'encerrado em' : 'até'} ${nomeMes(f)}` : ''}</small></span>
         <span class="val ${tipo}">${brl(it.valor)}</span></li>`;
     }).join('')}</ul>`;
   };
   el.innerHTML = `
     <div class="card">
       <div class="btns"><button type="button" class="primary" data-act="novo" data-tipo="receita">+ Receita</button><button type="button" class="primary" data-act="novo" data-tipo="despesa">+ Despesa</button><button type="button" data-act="excel">⬇ Exportar Excel</button></div>
-      <div class="row"><select data-f="pessoa"><option value="">Todas as pessoas</option>${pessoas(ctx).map(([v, n]) => `<option value="${esc(v)}" ${filtro.pessoa === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <div class="row">
         <label class="chk"><input type="checkbox" data-f="encerrados" ${filtro.encerrados ? 'checked' : ''}> Encerrados</label></div>
     </div>
     <div class="card"><h2>Receitas</h2>${lista('receita')}</div>
@@ -40,18 +39,13 @@ export function renderCadastro(el, c, t) {
         <div class="chips">${categorias(tp).map(cat => `<span class="chip">${esc(cat)}<button type="button" class="del" data-act="rmCat" data-tipo="${tp}" data-c="${esc(cat)}">✕</button></span>`).join('')}</div>
         <div class="row"><input id="cat-${tp}" placeholder="Nova categoria" autocomplete="off"><button type="button" data-act="addCat" data-tipo="${tp}">Adicionar</button></div>`).join('')}
       <div class="btns"><button type="button" data-act="resetCat">Restaurar padrão</button></div>
-    </div>
-    <div class="card"><h2>Nomes das pessoas</h2>
-      ${(ctx.grupo?.membros || []).map(e => `<div class="row"><span class="lbl">${esc(e)}</span><input data-nome="${esc(e)}" value="${esc(nomePessoa(e))}"></div>`).join('')}
     </div>`;
   el.onclick = clique; el.onchange = muda;
 }
 
 function muda(e) {
   const t = e.target;
-  if (t.dataset.f === 'pessoa') { filtro.pessoa = t.value; renderCadastro(t.closest('section'), ctx, toast); }
   if (t.dataset.f === 'encerrados') { filtro.encerrados = t.checked; renderCadastro(t.closest('section'), ctx, toast); }
-  if (t.dataset.nome) { const v = t.value.trim(); if (v) salvarCfg({ nomes: { [t.dataset.nome]: v } }); }
 }
 
 function clique(e) {
@@ -90,7 +84,6 @@ function abrir(it) {
     <label>Descrição<input name="descricao" required value="${esc(it.descricao || '')}" autocomplete="off"></label>
     <label>Valor${'' /* parcela */}<input name="valor" required inputmode="decimal" placeholder="0,00" value="${it.valor != null ? paraTexto(it.valor) : ''}"></label>
     <div class="row">
-      <label>Pessoa<select name="pessoa">${pessoas(ctx).map(([v, n]) => opt(v, n, it.pessoa || 'casa')).join('')}</select></label>
       <label>Categoria<select name="categoria">${(cats.includes(catAtual) || !catAtual ? cats : [catAtual, ...cats]).map(cat => opt(cat, cat, catAtual || cats[0])).join('')}</select></label>
     </div>
     <div class="row">
@@ -168,7 +161,7 @@ function lerForm(f, it) {
     if (!mesOk(f.fim.value) || f.fim.value < inicio) { toast('Fim antes do início'); return null; }
     rec.fim = f.fim.value;
   }
-  const v = { tipo: it.tipo, descricao: f.descricao.value.trim(), valor, pessoa: f.pessoa.value, categoria: f.categoria.value, rec, ativo: it.ativo !== false };
+  const v = { tipo: it.tipo, descricao: f.descricao.value.trim(), valor, categoria: f.categoria.value, rec, ativo: it.ativo !== false };
   if (f.obs.value.trim()) v.obs = f.obs.value.trim();
   return v;
 }

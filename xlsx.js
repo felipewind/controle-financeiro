@@ -1,6 +1,6 @@
 // Gera e baixa um arquivo .xlsx (Excel) sem dependências: XML do Office Open + ZIP sem compressão.
 // abas: [{ nome, colunas: [{ titulo, larg, moeda }], linhas: [[valor, ...]] }]
-import { state, nomePessoa, REC, mesAtual, somaMes, nomeMes, valorNoMes, fimEfetivo } from './dados.js';
+import { state, REC, mesAtual, somaMes, nomeMes, valorNoMes, fimEfetivo } from './dados.js';
 
 const xe = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
@@ -86,12 +86,12 @@ export function exportarExcel(grupoNome) {
 
   const cadastro = {
     nome: 'Cadastro',
-    colunas: [{ titulo: 'Tipo', larg: 10 }, { titulo: 'Descrição', larg: 30 }, { titulo: 'Categoria', larg: 18 }, { titulo: 'Pessoa', larg: 14 },
+    colunas: [{ titulo: 'Tipo', larg: 10 }, { titulo: 'Descrição', larg: 30 }, { titulo: 'Categoria', larg: 18 },
       { titulo: 'Valor (R$)', larg: 13, moeda: true }, { titulo: 'Recorrência', larg: 12 }, { titulo: 'Parcelas', larg: 9 }, { titulo: 'Dia', larg: 6 },
       { titulo: 'Início', larg: 11 }, { titulo: 'Fim', larg: 11 }, { titulo: 'Ativo', larg: 7 }],
     linhas: itens.map(it => {
       const r = it.rec || {};
-      return [tipoTxt(it.tipo), it.descricao, it.categoria || '', nomePessoa(it.pessoa), reais(it.valor), REC[r.tipo] || REC.mensal,
+      return [tipoTxt(it.tipo), it.descricao, it.categoria || '', reais(it.valor), REC[r.tipo] || REC.mensal,
         r.tipo === 'parcelas' ? r.parcelas : '', r.dia || '', mesTxt(r.inicio), mesTxt(fimEfetivo(it)), it.ativo === false ? 'Não' : 'Sim'];
     }),
   };
@@ -99,10 +99,10 @@ export function exportarExcel(grupoNome) {
   // valor de cada item em cada um dos próximos 12 meses
   const porMes = {
     nome: 'Próximos 12 meses',
-    colunas: [{ titulo: 'Tipo', larg: 10 }, { titulo: 'Descrição', larg: 30 }, { titulo: 'Categoria', larg: 18 }, { titulo: 'Pessoa', larg: 14 },
+    colunas: [{ titulo: 'Tipo', larg: 10 }, { titulo: 'Descrição', larg: 30 }, { titulo: 'Categoria', larg: 18 },
       ...meses.map(m => ({ titulo: nomeMes(m), larg: 11, moeda: true }))],
     linhas: itens.filter(it => meses.some(m => valorNoMes(it, m)))
-      .map(it => [tipoTxt(it.tipo), it.descricao, it.categoria || '', nomePessoa(it.pessoa), ...meses.map(m => reais(valorNoMes(it, m)) || '')]),
+      .map(it => [tipoTxt(it.tipo), it.descricao, it.categoria || '', ...meses.map(m => reais(valorNoMes(it, m)) || '')]),
   };
 
   let acum = 0;

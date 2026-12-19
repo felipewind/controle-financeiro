@@ -23,18 +23,6 @@ export function assinar(ctx, cb) {
 
 export const categorias = tipo => state.config.categorias?.[tipo] || CATS_PADRAO[tipo];
 
-// Pessoas: membros do grupo + casa. Nome curto editável em fin_config/geral.nomes
-export function pessoas(ctx) {
-  const ms = ctx?.grupo?.membros || [];
-  return [...ms.map(e => [e, nomePessoa(e)]), ['casa', 'Casa']];
-}
-export function nomePessoa(p) {
-  if (p === 'casa') return 'Casa';
-  const n = state.config.nomes?.[p];
-  if (n) return n;
-  const s = String(p).split('@')[0]; return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
 /* ---------- valores ---------- */
 const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 export const brl = c => fmt.format((c || 0) / 100);

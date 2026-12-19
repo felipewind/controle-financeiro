@@ -9,13 +9,13 @@ Cadastrar o que entra (salários do Felipe e da Luciana, outras receitas) e o qu
 - HTML/CSS/JS puro, PWA instalável e offline (ver `CLAUDE.md`).
 - Mesmo Firebase do shopping-list: login Google, mesma `allowlist` e mesmos `grupos` (o grupo "Casa Felipe e Luciana" já existe). Felipe e Luciana entram com a conta Google; sem login autorizado, o app não mostra dados.
 - Dados só em coleções `fin_*` dentro do grupo (contrato em `PLANO-FUTURO.md`, vale desde já).
-- Tudo visível para os dois; filtro por pessoa (Felipe, Luciana, Casa).
+- Tudo visível para os dois e tudo é da casa (sem divisão por pessoa, decidido em dez/2026).
 - Mês do calendário. Valores em centavos.
 - **Acesso**: repo público + GitHub Pages (workflow igual ao do shopping-list), em `felipewind.github.io/controle-financeiro`. O domínio já está autorizado no Firebase Auth e na chave.
 
 ## Modelo de dados
 ```
-grupos/{g}/fin_itens/{id}   { tipo: receita|despesa, descricao, valor, pessoa: email|'casa',
+grupos/{g}/fin_itens/{id}   { tipo: receita|despesa, descricao, valor,
                               categoria, rec: { tipo: mensal|anual|parcelas|unica, dia?, mes?, parcelas?,
                               inicio: 'YYYY-MM', fim?: 'YYYY-MM' }, ativo, obs?, atualizadoEm, por }
 grupos/{g}/fin_config/geral { categorias: { despesa: [...], receita: [...] } }
@@ -24,7 +24,7 @@ grupos/{g}/fin_config/geral { categorias: { despesa: [...], receita: [...] } }
 - Mudança de valor (ex: reajuste da escola): encerra o item (`fim`) e cria outro a partir do mês novo, preservando o histórico.
 
 ## Telas
-1. **Balanço do mês**: seletor de mês; total de receitas, despesas e saldo; listas por categoria e por pessoa; filtro por pessoa.
+1. **Balanço do mês**: seletor de mês; total de receitas, despesas e saldo; listas por categoria.
 2. **Próximos 12 meses**: saldo previsto mês a mês (mostra o impacto das anuais e parceladas).
 3. **Cadastro**: lista de receitas e despesas com adicionar, editar, encerrar e excluir.
 4. **Conta**: login, grupo, membros (mesmo padrão do shopping-list), versão do app.
