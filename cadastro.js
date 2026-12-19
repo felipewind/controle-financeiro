@@ -22,7 +22,7 @@ export function renderCadastro(el, c, t) {
     return `<ul class="list itens">${xs.map(it => {
       const f = fimEfetivo(it), enc = f && f < hoje, fut = it.rec?.inicio > hoje;
       return `<li data-id="${it.id}" class="${enc ? 'enc' : ''}"><span><b>${esc(it.descricao)}</b>
-        <small>${esc(descRec(it))} · ${esc(it.categoria || '')}${it.pagador ? ` · paga: ${esc(it.pagador)}` : ''}${it.cartao ? ' · 💳 cartão' : ''}${fut && it.rec.tipo !== 'unica' ? ` · a partir de ${nomeMes(it.rec.inicio)}` : ''}${f && it.rec.tipo !== 'unica' ? ` · ${enc ? 'encerrado em' : 'até'} ${nomeMes(f)}` : ''}</small></span>
+        <small>${esc(descRec(it))} · ${esc(it.categoria || '')}${it.pagador ? ` · ${it.tipo === 'despesa' ? 'paga' : 'recebe'}: ${esc(it.pagador)}` : ''}${it.cartao ? ' · 💳 cartão' : ''}${fut && it.rec.tipo !== 'unica' ? ` · a partir de ${nomeMes(it.rec.inicio)}` : ''}${f && it.rec.tipo !== 'unica' ? ` · ${enc ? 'encerrado em' : 'até'} ${nomeMes(f)}` : ''}</small></span>
         <span class="val ${tipo}">${brl(it.valor)}</span></li>`;
     }).join('')}</ul>`;
   };
@@ -85,7 +85,7 @@ function abrir(it) {
     <label>Valor${'' /* parcela */}<input name="valor" required inputmode="decimal" placeholder="0,00" value="${it.valor != null ? paraTexto(it.valor) : ''}"></label>
     <div class="row">
       <label>Categoria<select name="categoria">${(cats.includes(catAtual) || !catAtual ? cats : [catAtual, ...cats]).map(cat => opt(cat, cat, catAtual || cats[0])).join('')}</select></label>
-      ${it.tipo === 'despesa' ? `<label>Quem paga<select name="pagador"><option value="">Não definido</option>${PAGADORES.map(n => opt(n, n, it.pagador || '')).join('')}</select></label>` : ''}
+      <label>${it.tipo === 'despesa' ? 'Quem paga' : 'Quem recebe'}<select name="pagador"><option value="">Não definido</option>${PAGADORES.map(n => opt(n, n, it.pagador || '')).join('')}</select></label>
     </div>
     <div class="row">
       <label>Repete<select name="rtipo">${Object.entries(REC).map(([v, n]) => opt(v, n, r.tipo)).join('')}</select></label>

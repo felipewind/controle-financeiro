@@ -1,7 +1,7 @@
 // Aba "Próximo dia 20": foto do ciclo (dia 21 ao dia 20) em grupos/{g}/fin_ciclos/{AAAA-MM do dia 20}.
 // { saldo, cartoes: { visa, master }, pagos: { itemId: true }, extras: [{ id, descricao, valor, tipo }], resultado, atualizadoEm, por }
 import { esc } from './firebase.js';
-import { state, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, valorNoMes } from './dados.js';
+import { state, PAGADORES, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, valorNoMes } from './dados.js';
 
 export const DIA = 20;
 export const CARTOES = [['visa', 'Visa'], ['master', 'Mastercard']];
@@ -22,11 +22,14 @@ export function itensDoCiclo(m) {
   return r.sort((a, b) => a.ord.localeCompare(b.ord) || a.it.descricao.localeCompare(b.it.descricao));
 }
 
+// o Dia 20 é a conta do primeiro pagador (Felipe); itens de outro pagador ficam só para consulta. Sem pagador = do Felipe.
+export const EU = PAGADORES[0];
+const meu = it => !it.pagador || it.pagador === EU || !PAGADORES.includes(it.pagador);
 export function calcula(m, ini = null) { // ini: saldo vindo do ciclo anterior (2ª aba)
   const c = state.ciclos[m] || {}, xs = itensDoCiclo(m);
   const soma = (arr, tipo) => arr.filter(x => x.tipo === tipo).reduce((s, x) => s + x.valor, 0);
   // pago/recebido já está no saldo; item no cartão já está no total do cartão
-  const plano = xs.filter(x => !c.pagos?.[x.it.id] && !x.it.cartao).map(x => ({ tipo: x.it.tipo, valor: x.v }));
+  const plano = xs.filter(x => meu(x.it) && !c.pagos?.[x.it.id] && !x.it.cartao).map(x => ({ tipo: x.it.tipo, valor: x.v }));
   const extras = c.extras || [];
   const cart = CARTOES.reduce((s, [k]) => s + (c.cartoes?.[k] || 0), 0);
   const entra = soma(plano, 'receita') + soma(extras, 'receita'), sai = soma(plano, 'despesa') + soma(extras, 'despesa');
@@ -61,13 +64,19 @@ export function renderCiclo(el, ctx, toast) {
       ${aba ? `<ul class="list">${linha(`Começa com a sobra prevista do dia ${DIA}/${nomeMes(m0)}`, ini, ini < 0 ? 'neg' : 'pos')}</ul>` : campo('saldo', 'Saldo da conta corrente', c.saldo)}
       ${CARTOES.map(([id, n]) => campo('cartao.' + id, `${n}: total já lançado para o dia ${DIA}/${nomeMes(m)}${aba ? ' (ex.: parcelas)' : ''}`, c.cartoes?.[id])).join('')}
     </div>
-    <div class="card"><h2>Checklist do ciclo</h2>
-      ${k.xs.length ? `<p class="muted">Marque o que já foi pago ou recebido (isso já está no saldo da conta).</p><ul class="list ciclo">${k.xs.map(x => {
+    <div class="card"><h2>Minhas contas (${esc(EU)})</h2>
+      ${k.xs.some(x => meu(x.it)) ? `<p class="muted">Marque o que já foi pago ou recebido (isso já está no saldo da conta).</p><ul class="list ciclo">${k.xs.filter(x => meu(x.it)).map(x => {
         const ok = !!c.pagos?.[x.it.id];
         return x.it.cartao ? `<li class="enc"><span>💳 ${esc(x.it.descricao)} <small>${x.quando} · no cartão</small></span><span class="val">${brl(x.v)}</span></li>`
           : `<li class="${ok ? 'enc' : ''}"><label class="chk"><input type="checkbox" data-p="${x.it.id}" ${ok ? 'checked' : ''}></label><span>${esc(x.it.descricao)} <small>${x.quando}${ok ? (x.it.tipo === 'receita' ? ' · recebido' : ' · pago') : ''}</small></span><span class="val ${x.it.tipo}">${x.it.tipo === 'receita' ? '+' : '−'}${brl(x.v)}</span></li>`;
-      }).join('')}</ul>` : '<p class="muted">Nada do Plano cai neste ciclo.</p>'}
+      }).join('')}</ul>` : '<p class="muted">Nada seu do Plano cai neste ciclo.</p>'}
     </div>
+    ${PAGADORES.slice(1).map(n => { const ys = k.xs.filter(x => x.it.pagador === n); if (!ys.length) return '';
+      const tot = tp => ys.filter(x => x.it.tipo === tp).reduce((s, x) => s + x.v, 0), d = tot('despesa'), r = tot('receita');
+      return `<div class="card"><details><summary><span><i class="seta">▸</i><b>${esc(n)}</b> <small class="muted">(conta dela, só consulta)</small></span><span class="val despesa">${brl(d)}</span></summary>
+        ${r ? `<p class="muted">Receitas: ${brl(r)}</p>` : ''}
+        <ul class="list ciclo">${ys.map(x => `<li><span>${x.it.cartao ? '💳 ' : ''}${esc(x.it.descricao)} <small>${x.quando}</small></span><span class="val ${x.it.tipo}">${x.it.tipo === 'receita' ? '+' : '−'}${brl(x.v)}</span></li>`).join('')}</ul>
+        <p class="muted">Não entra na sua conta do dia ${DIA}.</p></details></div>`; }).join('')}
     <div class="card"><div class="cab"><h2>Extras</h2><span><button type="button" data-x="receita">+ Entrada</button> <button type="button" data-x="despesa">+ Saída</button></span></div>
       ${(c.extras || []).length ? `<ul class="list">${c.extras.map(x => `<li><span>${esc(x.descricao)}</span><span class="val ${x.tipo}">${x.tipo === 'receita' ? '+' : '−'}${brl(x.valor)}</span><button type="button" class="del" data-rx="${x.id}">✕</button></li>`).join('')}</ul>` : '<p class="muted">Entradas ou saídas fora do Plano (bônus, despesa pontual).</p>'}
     </div>
