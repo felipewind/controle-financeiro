@@ -1,6 +1,6 @@
 # Plano inicial: implantação
 
-Status: fase 1 (base) implementada. O plano anterior (extratos, cartão, projeção diária) virou `docs/PLANO-FUTURO.md`, opcional.
+Status: fases 1 (base) e 2 (cadastro) implementadas. O plano anterior (extratos, cartão, projeção diária) virou `docs/PLANO-FUTURO.md`, opcional.
 
 ## Objetivo
 Cadastrar o que entra (salários do Felipe e da Luciana, outras receitas) e o que sai de forma fixa (escola, inglês, streamings, água, luz, telefone...) e ver o **balanço** entre receitas e despesas, por mês.

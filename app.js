@@ -1,5 +1,7 @@
 // Navegação, estado de login e telas.
-import { startFirebase, esc } from './firebase.js';
+import { startFirebase } from './firebase.js';
+import { assinar } from './dados.js';
+import { renderCadastro } from './cadastro.js';
 
 const $ = s => document.querySelector(s);
 let ctx = null, lastAuth = '', view = localStorage.getItem('fin.view') || 'balanco';
@@ -21,7 +23,11 @@ const app = {
     else if (!s.grupo && s.loaded) show('conta');
     else show(view);
   },
-  setGrupo(c) { ctx = c; $('#grupoNome').textContent = c && c.grupo ? '👥 ' + c.grupo.nome : ''; renderView(); },
+  setGrupo(c) {
+    const troca = (c && c.grupoId) !== (ctx && ctx.grupoId); ctx = c;
+    $('#grupoNome').textContent = c && c.grupo ? '👥 ' + c.grupo.nome : '';
+    if (troca) assinar(c, renderView); else renderView();
+  },
 };
 
 function show(v, temp) {
@@ -32,7 +38,10 @@ function show(v, temp) {
 }
 function renderView() {
   if (view === 'conta' || !ctx) return;
-  $('#v-' + view).innerHTML = `<div class="card"><p class="muted">Em construção.</p></div>`;
+  const el = $('#v-' + view), a = document.activeElement;
+  if (a && a.tagName === 'INPUT' && el.contains(a) && a.value) return; // não apaga o que está sendo digitado
+  if (view === 'cadastro') renderCadastro(el, ctx, app.toast);
+  else el.innerHTML = `<div class="card"><p class="muted">Em construção.</p></div>`;
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
 $('#ver').textContent = 'v' + APP_VERSION;
