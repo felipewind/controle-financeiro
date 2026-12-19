@@ -5,7 +5,6 @@ import { state, brl, centavos, paraTexto, mesAtual, somaMes, nomeMes, valorNoMes
 
 export const DIA = 20;
 export const CARTOES = [['visa', 'Visa'], ['master', 'Mastercard']];
-let sel = null; // ciclo escolhido (null = atual)
 
 // mês do próximo dia 20 (hoje até o dia 20 = este mês; depois = mês que vem)
 export const cicloAtual = () => new Date().getDate() <= DIA ? mesAtual() : somaMes(mesAtual(), 1);
@@ -33,7 +32,7 @@ export function calcula(m) {
 }
 
 export function renderCiclo(el, ctx, toast) {
-  const atual = cicloAtual(), m = sel || atual, k = calcula(m), c = k.c;
+  const m = cicloAtual(), k = calcula(m), c = k.c;
   const ref = () => ctx.fs.doc(ctx.db, 'grupos', ctx.grupoId, 'fin_ciclos', m);
   const salva = v => {
     const novo = { ...c, ...v, cartoes: { ...c.cartoes, ...v.cartoes }, pagos: { ...c.pagos, ...v.pagos } };
@@ -46,8 +45,8 @@ export function renderCiclo(el, ctx, toast) {
   const linha = (rot, v, cls = '') => `<li><span>${rot}</span><span class="val ${cls}">${brl(v)}</span></li>`;
   el.innerHTML = `
     <div class="card">
-      <div class="mesnav"><button type="button" data-m="-1">◀</button><b>Dia ${DIA}/${nomeMes(m, true)}</b><button type="button" data-m="1">▶</button></div>
-      <p class="muted center">Ciclo de ${dataCiclo(m)}${m !== atual ? ' · <a href="#" data-m="0">voltar ao atual</a>' : ''}</p>
+      <h2 class="center">Próximo dia ${DIA}: ${DIA}/${nomeMes(m, true)}</h2>
+      <p class="muted center">Ciclo de ${dataCiclo(m)}</p>
       <div class="resultado ${k.resultado < 0 ? 'neg' : 'pos'}">${k.resultado < 0 ? `Faltam ${brl(-k.resultado)}` : `Sobram ${brl(k.resultado)}`}</div>
       <p class="muted center">${k.resultado < 0 ? `Seria preciso cortar ${brl(-k.resultado)} até o dia ${DIA}.` : `Previsto para o dia ${DIA}, depois de pagar tudo.`}</p>
       <p class="muted center">${quando ? `Atualizado ${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}${dias > 7 ? ' ⚠️ foto antiga' : ''}` : 'Ainda sem foto para este ciclo.'}</p>
@@ -69,7 +68,7 @@ export function renderCiclo(el, ctx, toast) {
     <div class="card"><h2>Conta</h2><ul class="list">
       ${linha('Saldo da conta', k.saldo)}${linha('+ A receber', k.entra, 'receita')}${linha('− A pagar (não pagos e extras)', k.sai, 'despesa')}${linha('− Cartões', k.cart, 'despesa')}
       ${linha(`<b>= No dia ${DIA}</b>`, k.resultado, k.resultado < 0 ? 'neg' : 'pos')}</ul></div>
-    ${historico(m)}`;
+`;
   el.onchange = e => {
     if (e.target.dataset.p) { salva({ pagos: { [e.target.dataset.p]: e.target.checked } }); return renderCiclo(el, ctx, toast); }
     const id = e.target.dataset.c; if (!id) return;
@@ -79,11 +78,8 @@ export function renderCiclo(el, ctx, toast) {
     e.target.blur(); renderCiclo(el, ctx, toast);
   };
   el.onclick = e => {
-    const b = e.target.closest('[data-m],[data-x],[data-rx],[data-h]'); if (!b) return;
-    e.preventDefault();
-    if (b.dataset.h) { sel = b.dataset.h === atual ? null : b.dataset.h; window.scrollTo(0, 0); }
-    else if (b.dataset.m != null) { const n = Number(b.dataset.m); sel = n ? somaMes(m, n) : null; if (sel === atual) sel = null; }
-    else if (b.dataset.x) {
+    const b = e.target.closest('[data-x],[data-rx]'); if (!b) return;
+    if (b.dataset.x) {
       const tipo = b.dataset.x, d = prompt(tipo === 'receita' ? 'Entrada extra (descrição):' : 'Saída extra (descrição):'); if (!d || !d.trim()) return;
       const v = centavos(prompt('Valor:') ?? ''); if (!(v > 0)) return toast('Valor inválido');
       salva({ extras: [...(c.extras || []), { id: Date.now().toString(36), descricao: d.trim(), valor: v, tipo }] });
@@ -92,13 +88,3 @@ export function renderCiclo(el, ctx, toast) {
   };
 }
 
-// como fechou cada ciclo: resultado salvo na última atualização da foto
-function historico(m) {
-  const ids = Object.keys(state.ciclos).filter(id => state.ciclos[id].resultado != null).sort().reverse();
-  if (!ids.length) return '';
-  return `<div class="card"><h2>Histórico dos ciclos</h2><ul class="list hist">${ids.map(id => {
-    const c = state.ciclos[id], d = c.atualizadoEm?.toDate ? c.atualizadoEm.toDate() : c.atualizadoEm ? new Date(c.atualizadoEm) : null;
-    return `<li data-h="${id}" class="${id === m ? 'on' : ''}"><span>Dia ${DIA}/${nomeMes(id)} <small>${d ? 'foto de ' + d.toLocaleDateString('pt-BR') : ''}</small></span>
-      <span class="val ${c.resultado < 0 ? 'neg' : 'pos'}">${c.resultado < 0 ? 'faltaram' : 'sobraram'} ${brl(Math.abs(c.resultado))}</span></li>`;
-  }).join('')}</ul><p class="muted">O valor é o da última foto de cada ciclo.</p></div>`;
-}

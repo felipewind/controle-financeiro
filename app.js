@@ -2,11 +2,12 @@
 import { startFirebase } from './firebase.js';
 import { assinar } from './dados.js';
 import { renderCadastro } from './cadastro.js';
-import { renderBalanco, renderMeses } from './balanco.js';
+import { renderBalanco } from './balanco.js';
 import { renderCiclo } from './ciclo.js';
 
 const $ = s => document.querySelector(s);
 let ctx = null, lastAuth = '', view = localStorage.getItem('fin.view') || 'balanco';
+if (!['balanco', 'ciclo', 'cadastro', 'conta'].includes(view)) view = 'balanco';
 
 const app = {
   toast(msg) {
@@ -44,7 +45,6 @@ function renderView() {
   if (a && a.tagName === 'INPUT' && el.contains(a) && a.value) return; // não apaga o que está sendo digitado
   if (view === 'cadastro') renderCadastro(el, ctx, app.toast);
   else if (view === 'ciclo') renderCiclo(el, ctx, app.toast);
-  else if (view === 'meses') renderMeses(el, ctx);
   else renderBalanco(el, ctx);
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };

@@ -1,6 +1,6 @@
 # Plano inicial: implantação
 
-Status: fases 1, 2 e 3 implementadas; depois, aba "Dia 20" (ciclo 21 a 20, fin_ciclos/{AAAA-MM}) com foto do saldo, cartões, checklist e histórico (v0.9.0). O plano anterior (extratos, cartão, projeção diária) virou `docs/PLANO-FUTURO.md`, opcional.
+Status: fases 1, 2 e 3 implementadas; depois, aba "Dia 20" (ciclo 21 a 20, fin_ciclos/{AAAA-MM}) com foto do saldo, cartões e checklist. Desde v0.10.0: sem aba 12 meses nem histórico; Balanço é o Plano mensal fixo (anual ÷ 12, única fora) e Dia 20 mostra só o próximo dia 20. O plano anterior (extratos, cartão, projeção diária) virou `docs/PLANO-FUTURO.md`, opcional.
 
 ## Objetivo
 Cadastrar o que entra (salários do Felipe e da Luciana, outras receitas) e o que sai de forma fixa (escola, inglês, streamings, água, luz, telefone...) e ver o **balanço** entre receitas e despesas, por mês.
